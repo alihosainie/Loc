@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>📍</title>
+<style>
+  body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;padding:16px;box-sizing:border-box;background:#fff;font-family:Tahoma,sans-serif}
+  .round{display:flex;align-items:center;justify-content:center;width:min(70vw,300px);height:min(70vw,300px);border:0;border-radius:50%;font-size:min(34vw,140px);text-decoration:none;background:#0b57d0;cursor:pointer}
+  #sms{background:#137333}
+  #get:disabled{background:#bbb}
+  #state{font-size:64px;min-height:80px}
+  #setup{display:flex;flex-direction:column;gap:16px;width:100%;max-width:360px}
+  #setup input,#setup button{font-size:24px;padding:16px;border-radius:12px;border:2px solid #0b57d0;text-align:center}
+  #setup button{background:#0b57d0;color:#fff}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+  <!-- صفحه‌ی ساختن لینک (فقط برای فرستنده) -->
+  <form id="setup" hidden>
+    <input id="num" type="tel" placeholder="شماره‌ی گیرنده‌ی لوکیشن" required>
+    <button>🔗 کپی لینک</button>
+    <input id="link" readonly hidden dir="ltr">
+  </form>
+
+  <!-- صفحه‌ی پیرمرد: فقط آیکون -->
+  <button id="get" class="round" aria-label="ارسال موقعیت" hidden>📍</button>
+  <a id="sms" class="round" aria-label="فرستادن پیامک" hidden>✉️</a>
+  <div id="state" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const clean = v => v
+  .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+  .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+  .replace(/[^0-9+]/g, "");
+const PHONE = clean(new URLSearchParams(location.search).get("n") || "");
+const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+$(PHONE ? "get" : "setup").hidden = false;
+
+$("setup").onsubmit = e => {
+  e.preventDefault();
+  const n = clean($("num").value);
+  if (!n) return;
+  $("link").value = location.origin + location.pathname + "?n=" + n;
+  $("link").hidden = false;
+  $("link").select();
+  const done = () => $("state").textContent = "✅";
+  if (navigator.clipboard) navigator.clipboard.writeText($("link").value).then(done, () => {});
+};
+
+$("get").onclick = () => {
+  $("get").disabled = true;
+  $("state").textContent = "⏳";
+  navigator.geolocation.getCurrentPosition(pos => {
+    const body = "https://maps.google.com/?q=" + pos.coords.latitude.toFixed(6) + "," + pos.coords.longitude.toFixed(6);
+    $("sms").href = "sms:" + PHONE + (isIOS ? "&" : "?") + "body=" + encodeURIComponent(body);
+    $("get").hidden = true;
+    $("sms").hidden = false;
+    $("state").textContent = "";
+    location.href = $("sms").href;
+  }, () => {
+    $("get").disabled = false;
+    $("state").textContent = "⚠️📍";
+  }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 });
+};
+</script>
+</body>
+</html>
